@@ -1,0 +1,82 @@
+CREATE TABLE IF NOT EXISTS survey_phase_mappings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  phase ENUM('ISC1','ISC2') NOT NULL,
+  period_id INT NOT NULL,
+  class_id INT NOT NULL,
+  material_title VARCHAR(255) NOT NULL,
+  task_id INT NULL,
+  narasumber_id INT NOT NULL,
+  session_date DATE NULL,
+  start_time TIME NULL,
+  end_time TIME NULL,
+  room_or_location VARCHAR(255) NULL,
+  notes TEXT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_by INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_spm_phase_period_class (phase, period_id, class_id),
+  INDEX idx_spm_narasumber (narasumber_id),
+  INDEX idx_spm_task (task_id),
+  FOREIGN KEY (period_id) REFERENCES periods(id) ON DELETE CASCADE,
+  FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+  FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,
+  FOREIGN KEY (narasumber_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS survey_ojc_categories (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  period_id INT NOT NULL,
+  category_key ENUM('narasumber','panitia','sarpras','lainnya') NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  description TEXT NULL,
+  bank_id INT NOT NULL,
+  target_role ENUM('DOSEN','NARASUMBER') NOT NULL DEFAULT 'DOSEN',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_by INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_ojc_period_category_role (period_id, category_key, target_role),
+  INDEX idx_ojc_period_active (period_id, is_active),
+  FOREIGN KEY (period_id) REFERENCES periods(id) ON DELETE CASCADE,
+  FOREIGN KEY (bank_id) REFERENCES survey_banks(id) ON DELETE CASCADE,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS survey_activations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  period_id INT NOT NULL,
+  phase ENUM('ISC1','OJC','ISC2') NOT NULL,
+  bank_id INT NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  description TEXT NULL,
+  target_role ENUM('DOSEN','NARASUMBER') NOT NULL DEFAULT 'DOSEN',
+  ojc_category_id INT NULL,
+  opens_at DATETIME NULL,
+  closes_at DATETIME NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 0,
+  lock_required TINYINT(1) NOT NULL DEFAULT 1,
+  created_by INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_survey_activations_period_phase (period_id, phase, is_active),
+  INDEX idx_survey_activations_bank (bank_id),
+  FOREIGN KEY (period_id) REFERENCES periods(id) ON DELETE CASCADE,
+  FOREIGN KEY (bank_id) REFERENCES survey_banks(id) ON DELETE CASCADE,
+  FOREIGN KEY (ojc_category_id) REFERENCES survey_ojc_categories(id) ON DELETE SET NULL,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS survey_activation_mappings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  activation_id INT NOT NULL,
+  mapping_id INT NOT NULL,
+  bank_id INT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_activation_mapping (activation_id, mapping_id),
+  INDEX idx_sam_mapping (mapping_id),
+  FOREIGN KEY (activation_id) REFERENCES survey_activations(id) ON DELETE CASCADE,
+  FOREIGN KEY (mapping_id) REFERENCES survey_phase_mappings(id) ON DELETE CASCADE,
+  FOREIGN KEY (bank_id) REFERENCES survey_banks(id) ON DELETE SET NULL
+);
